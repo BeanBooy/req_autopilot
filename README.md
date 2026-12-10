@@ -1,0 +1,4 @@
+- GUI: Benutzeroberfläche
+- HID: Bedienelemente
+- NAV: Navigationssysteme
+- SAF: Safety and Holding
