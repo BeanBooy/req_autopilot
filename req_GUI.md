@@ -1,66 +1,58 @@
-### Schnittstellen im Navigationsdisplay
+### Referenz: Statuskodierung (Func_Status)
 
-- `Func_Status` (uint8): Statuskodierung
-
-  | Value | Status                 |
-  | ----- | ---------------------- |
-  | 0     | INACTIVE / OFF         |
-  | 1     | STANDBY / HOLD         |
-  | 2     | NAV (Routenflug)       |
-  | 3     | DIRECT TO (Direktflug) |
-
-- `WP_Active` (uint8, 0–63): Index des aktuell aktiven Wegpunkts.
-- `DTG` (Distance To Go, uint16, 0–100 NM in 0,1 NM-Stufen): Distanz zum aktiven Wegpunkt.
-- `DTK` (Desired Track, uint16, 0–359° in 1°-Stufen): Soll-Kurs des aktiven Routenabschnitts. (Vorheriger Wegpunkt zu aktiver Wegpunkt)
-- `XTK` (Cross Track Error, int16, -50 bis +50 NM in 0,1 NM-Stufen): Querablage zum aktiven Abschnitt
-
-## TODO:
-
-- bei XTK, was bedeutet positives/negatives Vorzeichen (links/rechts)?
-- CMD+F TODO suchen!!!
-- Was gilt bei Pos_Valid = 0 oder Route_Valid = 0 im laufenden Betrieb?
-- Was passiert bei DTG > 100 NM oder XTK außerhalb -50..+50 NM?
+| Wert (`uint8`) | Zustand | Bedeutung |
+| --- | --- | --- |
+| 0 | INACTIVE / OFF | Autopilot ist inaktiv (`AP_Active = 0`). |
+| 1 | STANDBY / HOLD | Autopilot ist aktiv (`AP_Active = 1`), jedoch ohne aktive Wegpunkt- oder Routenführung. |
+| 2 | NAV | Autopilot ist aktiv (`AP_Active = 1`) und folgt der gespeicherten Route. |
+| 3 | DIRECT TO | Autopilot ist aktiv (`AP_Active = 1`) und führt direkt zum ausgewählten Wegpunkt. |
 
 ---
 
----
+### GUI-001 Schnittstelle zum Navigationsdisplay
 
-### GUI-001
+Das Funktions-Steuergerät stellt dem Navigationsdisplay die Signale `Func_Status`, `WP_Active`, `DTG`, `DTK` und `XTK` gemäß folgender Spezifikation zur Anzeige bereit:
 
-Im Navigationsdisplay werden folgenden Daten angezeigt:
+| Signal | Typ | Einheit / Auflösung | Wertebereich | Beschreibung |
+| --- | --- | --- | --- | --- |
+| `Func_Status` | `uint8` | - | `0-3` | Aktueller Funktionsstatus gemäß Statuskodierung. (siehe [Statuskodierung](#referenz-statuskodierung-func_status)) |
+| `WP_Active` | `uint8` | - | `0-63` | Index des aktuell aktiven Wegpunkts |
+| `DTG` | `uint16` | `0,1 NM` | `0-100 NM` | Distanz zum aktiven Wegpunkt (Distance To Go) |
+| `DTK` | `uint16` | `1°` | `0-359°` | Soll-Kurs des aktiven Abschnitts (Desired Track) |
+| `XTK` | `int16` | `0,1 NM` | `-50` bis `+50 NM` | Querablage zum aktiven Abschnitt (Cross Track Error) |
 
-| Datum         | Typ    | Beschreibung                                                           |
-| ------------- | ------ | ---------------------------------------------------------------------- |
-| `Func_Status` | uint8  | Statuscode. TODO: auf übersetzungtabelle linken                        |
-| `WP_Active`   | uint8  | Index des aktuell aktiven Wegpunkts.                                   |
-| `DTG`         | uint16 | (Distance to go) Distanz zum aktiven Wegpunkt.                         |
-| `DTK`         | uint16 | (Desired Track) Soll-Kurs vom Vorheriger Wegpunkt zum aktive Wegpunkt. |
-| `XTK`         | int16  | Querablage zum aktiven Abschnitt.                                      |
+### GUI-002 Anzeige von Func_Status
 
-### GUI-002
+Das angezeigte Datum `Func_Status` gibt in jedem Betriebszustand den aktuellen Systemzustand (`0` bis `3`) gemäß der Statuskodierung wieder. Es gibt keine Sonderfälle.
 
-Das angezeigte Datum `Func_Status` wird stets mit dem aktuellen Systemzustand (0-3) beschrieben. Es gibt keine Sonderfälle.
+### GUI-003 Anzeige von WP_Active
 
-### GUI-003
+Im aktiven Führungsbetrieb (`Func_Status = 2` oder `Func_Status = 3`) zeigt das angezeigte Datum `WP_Active` den Index (`0` bis `63`) des aktiven (aktuell angeflogenen) Wegpunkts an.
 
-Das angezeigte Datum `WP_Active` zeigt den aktiven (aktuell angeflogenen) Wegpunkt an.
+### GUI-004 Anzeige und Begrenzung von DTG
 
-### GUI-004
+Im aktiven Führungsbetrieb (`Func_Status = 2` oder `Func_Status = 3`) und bei gültiger Positionsbestimmung (`Pos_Valid = 1`) zeigt `DTG` die Distanz zwischen der aktuellen Flugzeugposition und dem aktiven Wegpunkt `WP_Active` in `0,1 NM`-Stufen an. Überschreitet die berechnete Distanz den Maximalwert, wird `DTG` auf `100,0 NM` begrenzt.
 
-Das angezeigte Datum `DTG` wird mit der Distanz vom eigenen Flugzeug zum aktiven Wegpunkt beschrieben. Der Wertebreich liegt zwischen 0 und 100 NM und ist in 0,1 NM Stufen gespeichert.
+### GUI-005 Anzeige von DTK
 
-### GUI-005
+Im aktiven Führungsbetrieb (`Func_Status = 2` oder `Func_Status = 3`) und bei gültiger Positionsbestimmung (`Pos_Valid = 1`) zeigt `DTK` den Soll-Kurs vom vorherigen Wegpunkt zum aktiven Wegpunkt `WP_Active` im Wertebereich `0°` bis `359°` in `1°`-Stufen an.
 
-Das angezeigte Datum `DTK` wird mit dem Soll-Kurs vom vorherigen Wegpunkt zum aktiven Wegpunkt beschrieben. Der Wertebreich liegt zwischen 0 und 359° in 1° Stufen.
+Existiert kein vorheriger Wegpunkt (z. B. beim Anflug auf den ersten Routenwegpunkt oder im Modus `DIRECT TO`), wird stattdessen der Soll-Kurs von der aktuellen Flugzeugposition zum aktiven Wegpunkt ausgegeben.
 
-Gibt es keinen vorherigen Wegpunkt (z.B. bei Anflug des ersten Wegpunktes oder bei DIRECT TO), wird der Soll-Kurs der aktuellen Position des eigenen Flugzeuges zum aktiven Wegpunkt verwendet.
+### GUI-006 Anzeige, Vorzeichen und Begrenzung von XTK
 
-### GUI-006
+Im aktiven Routenbetrieb (`Func_Status = 2`) und bei gültiger Positionsbestimmung (`Pos_Valid = 1`) zeigt `XTK` die Querablage zum aktiven Routenabschnitt in `0,1 NM`-Stufen an. Dabei bedeuten negative Werte eine Ablage links vom Soll-Kurs, positive Werte eine Ablage rechts vom Soll-Kurs (in Flugrichtung des Abschnitts) und `0` keine Querablage. Werte außerhalb des Wertebereichs werden auf `-50,0 NM` bzw. `+50,0 NM` begrenzt.
 
-Das angezeigte Datum `XTK` zeigt die Querablage zum aktiven Abschnitt an. Der Wertebreich liegt zwischen -50 NM und +50 NM in 0,1 NM Stufen.
+Existiert kein aktiver Routenabschnitt (z. B. beim Anflug auf den ersten Wegpunkt ohne Vorgänger oder im Modus `DIRECT TO`), wird `XTK` auf dem Navigationsdisplay mit `-` dargestellt.
 
-Gibt es keinen aktiven Abschnitt (z.B. bei Anflug des ersten Wegpunktes oder bei DIRECT TO), wird dieses Feld auf dem Navigationsdisplay mit `-` beschrieben.
+### GUI-007 Darstellung im inaktiven Zustand und im Standby
 
-### GUI-010
+Solange der Autopilot ausgeschaltet (`Func_Status = 0`) oder im Standby (`Func_Status = 1`) ist, werden `WP_Active`, `DTG`, `DTK` und `XTK` auf dem Navigationsdisplay jeweils mit `-` dargestellt.
 
-Solange das System aus (`Func_Status = 0`) oder auf Standby (`Func_Status = 1`) ist, wird `WP_Active`, `DTG`, `DTK` und `XTK` auf dem Navigationsdisplay mit einem einfachen `-` beschrieben.
+### GUI-008 Darstellung bei ungültiger Position
+
+Wird die Positionsbestimmung im laufenden Betrieb ungültig (`Pos_Valid = 0`), werden `DTG`, `DTK` und `XTK` auf dem Navigationsdisplay mit `-` dargestellt, da keine gültigen Navigationsgrößen berechnet werden können.
+
+### GUI-009 Darstellung bei ungültiger Route
+
+Wird die Route im laufenden Betrieb ungültig (`Route_Valid = 0`), werden `WP_Active`, `DTG`, `DTK` und `XTK` auf dem Navigationsdisplay mit `-` dargestellt (sofern durch den Fehlerfall nicht bereits ein Wechsel nach `Func_Status = 0` oder `Func_Status = 1` gemäß [GUI-007](#gui-007-darstellung-im-inaktiven-zustand-und-im-standby) greift).
